@@ -1,0 +1,32 @@
+app:
+  name: nse-trading-assistant
+  timezone: Asia/Kolkata
+  mode: observation  # No order execution
+
+market:
+  exchange: NSE
+  universe: NIFTY200
+  universe_refresh: weekly
+  symbols_file: config/nifty200.csv
+
+providers:
+  primary: upstox
+  secondary: breeze
+  enabled: [upstox]  # Requires the optional Upstox dependencies and a valid token.
+  upstox:
+    feed_version: v3
+    market_data_mode: full
+    instrument_master_url: https://assets.upstox.com/market-quote/instruments/exchange/NSE.json.gz
+
+streaming:
+  timeframes_seconds: [1, 60, 300]
+  allowed_lateness_seconds: 2
+  max_queue_size: 50000
+  stale_after_seconds: 10
+  reconnect_initial_seconds: 1
+  reconnect_max_seconds: 30
+
+storage:
+  raw_events_dir: data/raw
+  candles_dir: data/candles
+  sqlite_path: data/trading_assistant.db

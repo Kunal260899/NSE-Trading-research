@@ -1,0 +1,140 @@
+# Initial research specification. These values are hypotheses to validate,
+# not proven profitable parameters. No order execution is enabled.
+mode: paper
+universe: NIFTY200
+market_regime:
+  benchmarks: [NIFTY50, NIFTY200]
+  timeframe: daily
+  ema_fast: 20
+  ema_slow: 50
+  bullish_rule: close_above_ema20_above_ema50
+  bearish_rule: close_below_ema20_below_ema50
+  bullish_risk_multiplier: 1.0
+  neutral_risk_multiplier: 0.5
+  bearish_allow_new_longs: false
+  unknown_allow_new_longs: false
+
+ranking:
+  selection_policy: sequential_reinvestment
+  max_concurrent_positions: 1
+  minimum_score: 70
+  require_valid_entry: true
+  reject_duplicate_symbol_across_strategies: true
+
+risk:
+  starting_paper_capital_inr: 1000
+  risk_per_trade_percent: 0.5
+  max_open_positions: 1
+  minimum_intraday_reward_risk: 1.5
+  minimum_swing_reward_risk: 2.0
+  whole_shares_only: true
+  include_estimated_costs_and_slippage: true
+
+intraday:
+  enabled: true
+  direction: long_only_initially
+  signal_timeframe_seconds: 300
+  entry_confirmation_timeframe_seconds: 60
+  indicators:
+    ema: [9, 20]
+    rsi_period: 14
+    atr_period: 14
+    vwap: session
+    relative_volume_lookback: 20
+    breakout_lookback: 20
+  entry_hypothesis:
+    close_above_vwap: true
+    ema9_above_ema20: true
+    rsi_min: 50
+    rsi_max: 70
+    relative_volume_min: 1.5
+    average_turnover_min_inr_per_5m_bar: 1000000
+    close_above_prior_20_bar_high: true
+    require_market_regime_not_bearish: true
+  scoring_weights:
+    trend: 20
+    momentum: 15
+    vwap: 15
+    relative_volume: 20
+    breakout: 15
+    liquidity_volatility_suitability: 15
+  exits:
+    stop_method: atr_and_structure
+    session_flatten: true
+    max_holding_minutes: 360
+
+# Optional intraday alternative. Select with --intraday-setup pullback.
+# The existing intraday section above remains the default breakout setup.
+intraday_pullback:
+  enabled_for_research: true
+  direction: long_only_initially
+  signal_timeframe_seconds: 300
+  entry_confirmation_timeframe_seconds: 60
+  trend:
+    ema_fast: 9
+    ema_mid: 20
+    ema_slow: 50
+    require_ema50_rising_bars: 3
+  pullback:
+    lookback_bars: 4
+    maximum_distance_below_ema20_atr: 0.75
+    maximum_distance_above_ema_zone_atr: 0.25
+    require_close_above_ema50: true
+  recovery:
+    require_bullish_candle: true
+    require_close_above_previous_5m_high: true
+    require_close_above_ema9_and_ema20: true
+    maximum_extension_above_ema20_atr: 2.0
+    confirmation_window_1m_bars: 3
+    require_1m_close_above_signal_close: true
+    require_1m_close_above_previous_1m_high: true
+  filters:
+    rsi_min: 50
+    rsi_max: 75
+    relative_volume_min: 2.0
+    average_turnover_min_inr_per_5m_bar: 1000000
+    require_close_above_session_vwap: true
+    require_market_regime_not_bearish: true
+  exits:
+    stop_method: pullback_structure_or_1_25_atr_whichever_farther
+    minimum_reward_risk: 1.5
+    cooldown_bars_after_candidate: 4
+
+swing:
+  enabled: true
+  direction: long_only_initially
+  signal_timeframe: daily
+  entry_confirmation_timeframe_seconds: 3600
+  indicators:
+    ema: [20, 50, 200]
+    rsi_period: 14
+    atr_period: 14
+    relative_volume_lookback: 20
+    relative_strength_lookback: 20
+  entry_hypothesis:
+    close_above_ema20_50_200: true
+    ema20_above_ema50: true
+    rsi_min: 50
+    rsi_max: 70
+    relative_strength_vs_nifty200_min: 0.0
+    relative_volume_min: 1.2
+    require_pullback_within_atr: 1.5
+    require_market_regime_not_bearish: true
+  scoring_weights:
+    trend_alignment: 25
+    momentum: 20
+    relative_strength: 20
+    volume_confirmation: 15
+    volatility_risk_suitability: 10
+    market_regime: 10
+  exits:
+    stop_method: atr_and_structure
+    trailing_stop: true
+    max_holding_sessions: 20
+
+alerts:
+  provider: telegram
+  selection_policy: sequential_reinvestment
+  one_position_at_a_time: true
+  alert_only_when_score_at_least: 70
+  deduplicate_same_setup: true
